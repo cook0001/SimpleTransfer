@@ -1,0 +1,37 @@
+{
+  "name": "simple-transfer",
+  "version": "1.0.0",
+  "description": "Secure, bi-directional peer-to-peer drag & drop file transfer app with end-to-end AES-256-GCM encryption and direct disk streaming.",
+  "main": "electron/main.cjs",
+  "desktopName": "simple-transfer.desktop",
+  "type": "module",
+  "scripts": {
+    "start": "electron --no-sandbox .",
+    "electron": "electron --no-sandbox .",
+    "dev": "electron --no-sandbox .",
+    "web": "node server.js",
+    "pack": "electron-builder --dir",
+    "dist:snap": "electron-builder --linux snap",
+    "dist:appimage": "electron-builder --linux AppImage",
+    "dist": "electron-builder --linux snap AppImage"
+  },
+  "keywords": [
+    "webrtc",
+    "p2p",
+    "file-transfer",
+    "aes-256-gcm",
+    "end-to-end-encryption",
+    "electron",
+    "snap"
+  ],
+  "author": "Daniel Cook",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^44.5.1",
+    "electron-builder": "^26.15.3"
+  }
+}

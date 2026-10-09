@@ -1,0 +1,53 @@
+{
+  "appId": "com.simpletransfer.desktop",
+  "productName": "SimpleTransfer",
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "package.json",
+    "server.js",
+    "electron/**/*",
+    "public/**/*",
+    "resources/**/*"
+  ],
+  "linux": {
+    "syncDesktopName": true,
+    "target": [
+      "snap",
+      "AppImage"
+    ],
+    "category": "Network;FileTransfer;",
+    "icon": "resources/icon.png",
+    "desktop": {
+      "entry": {
+        "StartupWMClass": "simple-transfer",
+        "Keywords": "file;transfer;p2p;drop;airdrop;share;encrypt;secure;",
+        "Comment": "Secure, bi-directional peer-to-peer file transfer app",
+        "Categories": "Network;FileTransfer;"
+      }
+    }
+  },
+  "snapcraft": {
+    "base": "core22",
+    "core22": {
+      "artifactName": "simple-transfer_${version}_${arch}.${ext}",
+      "grade": "stable",
+      "confinement": "strict",
+      "summary": "Secure Bi-Directional P2P File Transfer",
+      "plugs": [
+        "desktop",
+        "desktop-legacy",
+        "home",
+        "x11",
+        "wayland",
+        "unity7",
+        "browser-support",
+        "network",
+        "network-bind",
+        "audio-playback",
+        "removable-media"
+      ]
+    }
+  }
+}
