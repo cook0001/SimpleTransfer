@@ -99,11 +99,13 @@ fi
 signed_count=0
 if [[ "${CHECKSUMS_ONLY}" == "true" ]]; then
   for artifact in "${TARGET_DIR}"/SHA256SUMS.txt; do
+    [[ -f "${artifact}" ]] || continue
     sign_detached "${artifact}"
     signed_count=$((signed_count + 1))
   done
 else
   for artifact in "${TARGET_DIR}"/*.AppImage "${TARGET_DIR}"/*.deb "${TARGET_DIR}"/*.rpm "${TARGET_DIR}"/*.snap "${TARGET_DIR}"/SHA256SUMS.txt; do
+    [[ -f "${artifact}" ]] || continue
     sign_detached "${artifact}"
     signed_count=$((signed_count + 1))
   done
