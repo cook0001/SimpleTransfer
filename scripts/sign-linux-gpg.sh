@@ -15,27 +15,35 @@ fi
 
 RAW_KEY="${GPG_PRIVATE_KEY:-${LAUNCHPAD_GPG_KEY:-}}"
 PASSPHRASE="${GPG_PASSPHRASE:-${LAUNCHPAD_GPG_PASSPHRASE:-}}"
-TEMP_GNUPG=""
+TEMP_DIR=""
+PASS_FILE=""
 
 cleanup() {
-  if [[ -n "${TEMP_GNUPG}" && -d "${TEMP_GNUPG}" ]]; then
-    rm -rf "${TEMP_GNUPG}"
+  if [[ -n "${TEMP_DIR}" && -d "${TEMP_DIR}" ]]; then
+    rm -rf "${TEMP_DIR}"
   fi
 }
 trap cleanup EXIT
 
 PASS_ARGS=()
 if [[ -n "${PASSPHRASE}" ]]; then
-  PASS_ARGS=(--pinentry-mode loopback --passphrase-fd 3)
+  TEMP_DIR="$(umask 077 && mktemp -d)"
+  PASS_FILE="${TEMP_DIR}/pass.txt"
+  printf '%s' "${PASSPHRASE}" > "${PASS_FILE}"
+  chmod 0600 "${PASS_FILE}"
+  PASS_ARGS=(--pinentry-mode loopback --passphrase-file "${PASS_FILE}")
 fi
 
 if [[ -n "${RAW_KEY}" ]]; then
-  TEMP_GNUPG="$(umask 077 && mktemp -d)"
-  export GNUPGHOME="${TEMP_GNUPG}"
+  if [[ -z "${TEMP_DIR}" ]]; then
+    TEMP_DIR="$(umask 077 && mktemp -d)"
+  fi
+  export GNUPGHOME="${TEMP_DIR}/gnupg"
+  mkdir -m 0700 -p "${GNUPGHOME}"
   printf 'allow-loopback-pinentry\n' > "${GNUPGHOME}/gpg-agent.conf"
   printf 'batch\npinentry-mode loopback\n' > "${GNUPGHOME}/gpg.conf"
 
-  KEY_FILE="${GNUPGHOME}/signing.key"
+  KEY_FILE="${TEMP_DIR}/signing.key"
   if printf '%s' "${RAW_KEY}" | grep -q 'BEGIN PGP'; then
     printf '%s\n' "${RAW_KEY}" > "${KEY_FILE}"
   else
@@ -43,11 +51,7 @@ if [[ -n "${RAW_KEY}" ]]; then
   fi
   chmod 0600 "${KEY_FILE}"
 
-  if [[ -n "${PASSPHRASE}" ]]; then
-    gpg --batch "${PASS_ARGS[@]}" --import "${KEY_FILE}" 3<<<"${PASSPHRASE}"
-  else
-    gpg --batch --import "${KEY_FILE}"
-  fi
+  gpg --batch "${PASS_ARGS[@]}" --import "${KEY_FILE}"
   rm -f "${KEY_FILE}"
 fi
 
@@ -57,28 +61,21 @@ if [[ -z "${KEY_FPR}" ]]; then
   exit 1
 fi
 
-# Export ASCII-armored public key for users verifying signatures
 gpg --batch --yes --armor --export "${KEY_FPR}" > "${TARGET_DIR}/KEYS.asc"
 
 sign_detached() {
   local file="$1"
-  if [[ -n "${PASSPHRASE}" ]]; then
-    gpg --batch --yes --armor --digest-algo SHA256 --local-user "${KEY_FPR}" \
-      "${PASS_ARGS[@]}" --detach-sign --output "${file}.asc" "${file}" 3<<<"${PASSPHRASE}"
-  else
-    gpg --batch --yes --armor --digest-algo SHA256 --local-user "${KEY_FPR}" \
-      --detach-sign --output "${file}.asc" "${file}"
-  fi
+  gpg --batch --yes --armor --digest-algo SHA256 --local-user "${KEY_FPR}" \
+    "${PASS_ARGS[@]}" --detach-sign --output "${file}.asc" "${file}"
   gpg --batch --verify "${file}.asc" "${file}"
 }
 
 shopt -s nullglob
 
-# Sign RPM payloads natively when rpmsign is available (skipped in --checksums-only mode)
 if [[ "${CHECKSUMS_ONLY}" == "false" ]] && command -v rpmsign >/dev/null 2>&1; then
   rpm_files=("${TARGET_DIR}"/*.rpm)
   if (( ${#rpm_files[@]} > 0 )); then
-    RPM_MACROS="$(mktemp)"
+    RPM_MACROS="${TEMP_DIR:-$(umask 077 && mktemp -d)}/rpmmacros"
     cat > "${RPM_MACROS}" <<EOF
 %_signature gpg
 %_gpg_name ${KEY_FPR}
@@ -87,22 +84,18 @@ EOF
     if [[ -n "${GNUPGHOME:-}" ]]; then
       printf '%%_gpg_path %s\n' "${GNUPGHOME}" >> "${RPM_MACROS}"
     fi
-    if [[ -n "${PASSPHRASE}" ]]; then
-      printf '%%__gpg_sign_cmd %%{__gpg} gpg --batch --no-verbose --no-armor --pinentry-mode loopback --passphrase-fd 3 --digest-algo %%{_gpg_digest_algo} -u "%%{_gpg_name}" -sbo %%{__signature_filename} %%{__plaintext_filename}\n' >> "${RPM_MACROS}"
-      for rpm_file in "${rpm_files[@]}"; do
-        rpmsign --macros="/usr/lib/rpm/macros:${RPM_MACROS}" --addsign "${rpm_file}" 3<<<"${PASSPHRASE}"
-      done
+    if [[ -n "${PASS_FILE}" ]]; then
+      printf '%%__gpg_sign_cmd %%{__gpg} gpg --batch --no-verbose --no-armor --pinentry-mode loopback --passphrase-file "%s" --digest-algo %%{_gpg_digest_algo} -u "%%{_gpg_name}" -sbo %%{__signature_filename} %%{__plaintext_filename}\n' "${PASS_FILE}" >> "${RPM_MACROS}"
     else
       printf '%%__gpg_sign_cmd %%{__gpg} gpg --batch --no-verbose --no-armor --pinentry-mode loopback --passphrase "" --digest-algo %%{_gpg_digest_algo} -u "%%{_gpg_name}" -sbo %%{__signature_filename} %%{__plaintext_filename}\n' >> "${RPM_MACROS}"
-      for rpm_file in "${rpm_files[@]}"; do
-        rpmsign --macros="/usr/lib/rpm/macros:${RPM_MACROS}" --addsign "${rpm_file}"
-      done
     fi
+    for rpm_file in "${rpm_files[@]}"; do
+      rpmsign --macros="/usr/lib/rpm/macros:${RPM_MACROS}" --addsign "${rpm_file}"
+    done
     rm -f "${RPM_MACROS}"
   fi
 fi
 
-# Create detached .asc signatures for Linux packages and checksum manifests
 signed_count=0
 if [[ "${CHECKSUMS_ONLY}" == "true" ]]; then
   for artifact in "${TARGET_DIR}"/SHA256SUMS.txt; do
