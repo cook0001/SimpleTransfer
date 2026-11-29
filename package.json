@@ -32,6 +32,7 @@
     "snap"
   ],
   "author": "cook0001",
+  "homepage": "https://simpletransfer.patchcraft.dev/",
   "license": "BSD-3-Clause",
   "dependencies": {
     "express": "^5.3.0",

@@ -51,6 +51,7 @@
   },
   "linux": {
     "syncDesktopName": true,
+    "maintainer": "PatchCraft <support@patchcraft.dev>",
     "artifactName": "SimpleTransfer-${version}-linux-${arch}.${ext}",
     "target": [
       "AppImage",
