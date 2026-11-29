@@ -33,6 +33,7 @@ if [[ -n "${RAW_KEY}" ]]; then
   TEMP_GNUPG="$(umask 077 && mktemp -d)"
   export GNUPGHOME="${TEMP_GNUPG}"
   printf 'allow-loopback-pinentry\n' > "${GNUPGHOME}/gpg-agent.conf"
+  printf 'batch\npinentry-mode loopback\n' > "${GNUPGHOME}/gpg.conf"
 
   KEY_FILE="${GNUPGHOME}/signing.key"
   if printf '%s' "${RAW_KEY}" | grep -q 'BEGIN PGP'; then
@@ -92,6 +93,7 @@ EOF
         rpmsign --macros="/usr/lib/rpm/macros:${RPM_MACROS}" --addsign "${rpm_file}" 3<<<"${PASSPHRASE}"
       done
     else
+      printf '%%__gpg_sign_cmd %%{__gpg} gpg --batch --no-verbose --no-armor --pinentry-mode loopback --passphrase "" --digest-algo %%{_gpg_digest_algo} -u "%%{_gpg_name}" -sbo %%{__signature_filename} %%{__plaintext_filename}\n' >> "${RPM_MACROS}"
       for rpm_file in "${rpm_files[@]}"; do
         rpmsign --macros="/usr/lib/rpm/macros:${RPM_MACROS}" --addsign "${rpm_file}"
       done
