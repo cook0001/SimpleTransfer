@@ -78,9 +78,9 @@ The signaling server only relays room membership, public keys, SDP offers/answer
 
 Pre-built standalone desktop installers are produced by [release.yml](.github/workflows/release.yml) for tagged releases (`v*`), along with `SHA256SUMS.txt`, detached GPG signatures (`*.asc`), and the public signing key (`KEYS.asc`):
 
-- macOS Universal (`arm64` + `x64`, Developer ID signed with Hardened Runtime): `SimpleTransfer-<version>-mac-universal.dmg`
+- macOS Universal (`arm64` + `x64`, Developer ID signed, Hardened Runtime, Apple notarized and stapled): `SimpleTransfer-<version>-mac-universal.dmg`
 - Windows (`x64` NSIS installer): `SimpleTransfer-<version>-win-x64.exe`
-- Linux (`x64`, GPG-signed packages and detached `.asc` signatures): `SimpleTransfer-<version>-linux-x64.AppImage`, `.deb`, `.rpm`, and `core24` `.snap`
+- Linux (`x64`, GPG-signed packages and detached `.asc` signatures): `SimpleTransfer-<version>-linux-x86_64.AppImage`, `SimpleTransfer-<version>-linux-amd64.deb`, `SimpleTransfer-<version>-linux-x86_64.rpm`, and `core24` `.snap`
 
 Build and sign installers locally on the target OS:
 
