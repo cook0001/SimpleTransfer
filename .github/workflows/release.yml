@@ -1,0 +1,186 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to publish (for example, v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qc:
+    name: Pre-Release Quality Control
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check, tests, and production audit
+        run: |
+          npm run check
+          npm test
+          npm audit --omit=dev
+
+  build:
+    name: Build Installer (${{ matrix.label }})
+    needs: [qc]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macOS Universal
+            os: macos-15
+            script: npm run dist:mac:universal
+            artifact: installers-macos
+            paths: |
+              release/*.dmg
+          - label: Windows x64
+            os: windows-latest
+            script: npm run dist:win
+            artifact: installers-windows
+            paths: |
+              release/*.exe
+          - label: Linux x64
+            os: ubuntu-24.04
+            script: npm run dist:linux
+            artifact: installers-linux
+            paths: |
+              release/*.AppImage
+              release/*.AppImage.asc
+              release/*.deb
+              release/*.deb.asc
+              release/*.rpm
+              release/*.rpm.asc
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Linux RPM and GPG packaging tools
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm gnupg
+
+      - name: Verify macOS Developer ID signing secrets
+        if: matrix.os == 'macos-15'
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          if [ -z "${CSC_LINK}" ] || [ -z "${CSC_KEY_PASSWORD}" ]; then
+            echo "Missing CSC_LINK or CSC_KEY_PASSWORD secret required for macOS Developer ID codesigning." >&2
+            exit 1
+          fi
+
+      - name: Build installer artifacts
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ matrix.os == 'macos-15' || secrets.WIN_CSC_LINK != '' }}
+          CSC_LINK: ${{ matrix.os == 'macos-15' && secrets.CSC_LINK || secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ matrix.os == 'macos-15' && secrets.CSC_KEY_PASSWORD || secrets.WIN_CSC_KEY_PASSWORD }}
+        run: ${{ matrix.script }}
+
+      - name: Verify macOS code signature and optionally notarize DMG
+        if: matrix.os == 'macos-15'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          codesign --verify --deep --strict --verbose=2 release/mac-universal/SimpleTransfer.app
+          DMG_FILE="$(ls release/*.dmg | head -n 1)"
+          if [ -n "${APPLE_ID}" ] && [ -n "${APPLE_APP_SPECIFIC_PASSWORD}" ] && [ -n "${APPLE_TEAM_ID}" ]; then
+            xcrun notarytool submit "${DMG_FILE}" \
+              --apple-id "${APPLE_ID}" \
+              --password "${APPLE_APP_SPECIFIC_PASSWORD}" \
+              --team-id "${APPLE_TEAM_ID}" \
+              --wait
+            xcrun stapler staple "${DMG_FILE}"
+            xcrun stapler validate "${DMG_FILE}"
+          else
+            echo "Developer ID signature verified. Set APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, and APPLE_TEAM_ID secrets to enable notarization."
+          fi
+
+      - name: GPG sign Linux installers
+        if: matrix.os == 'ubuntu-24.04'
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          LAUNCHPAD_GPG_KEY: ${{ secrets.LAUNCHPAD_GPG_KEY }}
+          LAUNCHPAD_GPG_PASSPHRASE: ${{ secrets.LAUNCHPAD_GPG_PASSPHRASE }}
+        run: ./scripts/sign-linux-gpg.sh release
+
+      - name: Upload built installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.paths }}
+          if-no-files-found: error
+
+  publish:
+    name: Generate Signed Checksums & Publish GitHub Release
+    needs: [build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download installer artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: dist-assets
+          merge-multiple: true
+
+      - name: Generate and GPG-sign SHA256SUMS.txt
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          LAUNCHPAD_GPG_KEY: ${{ secrets.LAUNCHPAD_GPG_KEY }}
+          LAUNCHPAD_GPG_PASSPHRASE: ${{ secrets.LAUNCHPAD_GPG_PASSPHRASE }}
+        run: |
+          (
+            cd dist-assets
+            rm -f SHA256SUMS.txt SHA256SUMS.txt.asc KEYS.asc
+            sha256sum *.dmg *.exe *.AppImage *.deb *.rpm > SHA256SUMS.txt
+            cat SHA256SUMS.txt
+          )
+          ./scripts/sign-linux-gpg.sh --checksums-only dist-assets
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          generate_release_notes: true
+          files: dist-assets/*

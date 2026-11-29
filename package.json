@@ -1,19 +1,26 @@
 {
   "name": "simple-transfer",
   "version": "1.0.0",
-  "description": "Secure, bi-directional peer-to-peer drag & drop file transfer app with end-to-end AES-256-GCM encryption and direct disk streaming.",
+  "description": "Bi-directional peer-to-peer file transfer app with end-to-end AES-256-GCM encryption and direct disk streaming.",
   "main": "electron/main.cjs",
   "desktopName": "simple-transfer.desktop",
   "type": "module",
   "scripts": {
-    "start": "electron --no-sandbox .",
-    "electron": "electron --no-sandbox .",
-    "dev": "electron --no-sandbox .",
+    "start": "electron .",
+    "electron": "electron .",
+    "dev": "electron .",
     "web": "node server.js",
+    "check": "node --check server.js && node --check lib/tls.js && node --check lib/files.js && node --check electron/main.cjs && node --check electron/preload.cjs && node --check public/js/app.js && node --check public/js/crypto.js && node --check public/js/transfer.js && node --check public/js/qrcode.js && node --check public/js/sounds.js && node --check public/js/theme-init.js",
+    "test": "node --test tests/*.test.js",
     "pack": "electron-builder --dir",
-    "dist:snap": "electron-builder --linux snap",
-    "dist:appimage": "electron-builder --linux AppImage",
-    "dist": "electron-builder --linux snap AppImage"
+    "dist:mac": "electron-builder --mac dmg --publish never",
+    "dist:mac:universal": "electron-builder --mac dmg --universal --publish never",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb rpm --x64 --publish never",
+    "dist:snap": "electron-builder --linux snap --publish never",
+    "dist:appimage": "electron-builder --linux AppImage --publish never",
+    "sign:linux": "./scripts/sign-linux-gpg.sh release",
+    "dist": "electron-builder --linux AppImage deb rpm snap --publish never"
   },
   "keywords": [
     "webrtc",
@@ -24,17 +31,16 @@
     "electron",
     "snap"
   ],
-  "author": "Daniel Cook",
-  "license": "MIT",
+  "author": "cook0001",
+  "license": "BSD-3-Clause",
   "dependencies": {
-    "express": "^4.21.2",
-    "ws": "^8.18.0"
+    "express": "^5.3.0",
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
-    "electron": "^44.5.1",
-    "electron-builder": "^26.15.3"
-  },
-  "overrides": {
-    "http-cache-semantics": "^4.3.0"
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "jsqr": "^1.4.0"
   }
 }

@@ -4,3 +4,12 @@ npm-debug.log
 .gitignore
 .env
 .DS_Store
+electron
+electron-builder.json
+build
+scripts
+snap
+resources
+release
+tests
+*.md

@@ -1,110 +1,119 @@
-# SimpleTransfer 🔒⚡
+# SimpleTransfer
 
-> **Secure, Zero-Knowledge Bi-Directional Drag & Drop File Transfer App**  
-> Built with WebRTC DataChannels, Web Crypto API (AES-256-GCM + ECDH P-256), and Node.js.
+Peer-to-peer file transfer desktop app with end-to-end encryption over WebRTC DataChannels.
 
----
+Files stream directly between devices without server storage. In Local LAN mode, the desktop app runs an embedded self-signed HTTPS signaling server and discovers other SimpleTransfer desktop instances on the local network. For internet transfers, both peers can point the app (or a browser) at a self-hosted HTTPS signaling relay.
 
-## ✨ Features
+## Capabilities
 
-- **Drag & Drop Interface**: Effortlessly drag and drop files of any size directly into your browser or onto the active transfer zone.
-- **Bi-Directional Transfer**: Both connected peers can send and receive multiple files at the same time.
-- **Military-Grade End-to-End Encryption (E2EE)**:
-  - **Payload Encryption**: **AES-256-GCM** with a unique 96-bit CSPRNG IV for every 64KB chunk.
-  - **Key Exchange**: **ECDH (Elliptic Curve Diffie-Hellman P-256)** key agreement.
-  - **Key Derivation**: **HKDF (SHA-256)** mixing ephemeral secrets with URL fragment zero-knowledge salts.
-  - **Integrity Verification**: Automatic client-side **SHA-256** file checksum computation and verification.
-  - **Wire Security**: Standard WebRTC **DTLS 1.3 / SRTP** transport encryption.
-- **Zero Server Storage**: Files stream directly from device to device (browser-to-browser). The Node.js signaling server only exchanges WebRTC connection metadata and never sees or stores any file data.
-- **Backpressure & Large File Support**: High-performance stream chunking with `bufferedAmountLowThreshold` flow control. Handles multi-gigabyte files seamlessly without browser memory exhaustion.
-- **Instant Pairing**:
-  - 6-digit numeric room PIN for quick manual pairing.
-  - 1-click shareable URL with zero-knowledge cryptographic key fragment.
-  - Crisp client-side QR Code modal to connect mobile devices instantly.
-- **Visual Cryptographic Fingerprint (SAS)**: 4-group security code (like Signal / WhatsApp) allowing peers to visually confirm MITM immunity.
-- **Modern Responsive Design**: Dark and Light themes, glassmorphism, real-time transfer speed (MB/s) and ETA, audio cues synthesized via Web Audio API.
+- Bi-directional drag-and-drop transfers over ordered WebRTC DataChannels with flow control (`bufferedAmountLowThreshold`).
+- End-to-end encryption using ephemeral ECDH P-256 key agreement, HKDF-SHA-256 over the canonical sorted public-key transcript, and AES-256-GCM with a unique 96-bit CSPRNG IV and header AAD (`fileId` + `chunkIndex`) per 64 KB chunk.
+- Transcript-bound 4-group verification code (SAS) so peers can detect active signaling interception out of band.
+- Streaming SHA-256 integrity checks on both sender and receiver; desktop downloads stream to a `.part` file and are committed only after the checksum matches.
+- Explicit Accept/Decline prompts for incoming files by default, with an optional auto-accept toggle and configurable download directory.
+- Pairing via 6-digit room PIN, share link, scannable QR code, or LAN Nearby Devices discovery.
 
----
+## Quick Start
 
-## 🚀 Quick Start
+Install dependencies:
 
-### 1. Install Dependencies
 ```bash
 npm install
 ```
 
-### 2. Run Desktop App (Electron)
+Run the Electron desktop app:
+
 ```bash
 npm start
-# or
-npm run dev
 ```
 
-### 3. Run Web / Headless Server (Optional)
-If you want to run purely in a browser without the native Electron shell:
+Run the standalone signaling relay and web client (for internet hosting):
+
 ```bash
 npm run web
 ```
-- **Local Access:** [http://localhost:3000](http://localhost:3000)
-- **Local Wi-Fi Devices:** `http://<your-computer-ip>:3000`
 
----
-
-## 📦 Building the Snap Package
-
-To build the native Linux **Snap** package:
+Run syntax checks and automated tests:
 
 ```bash
-npm run dist:snap
+npm run check
+npm test
 ```
 
-The resulting package will be generated at:
+## Local LAN vs. Internet Mode
+
+In **Local LAN** mode (default in the desktop app):
+
+1. The embedded server generates and caches a local ECDSA P-256 self-signed TLS certificate covering `localhost` and local IPv4 addresses so browsers have a secure context for Web Crypto.
+2. WebRTC runs offline with no external STUN servers.
+3. Another desktop app on the same network can select the host under **Nearby devices** or paste the share link; a phone or browser can scan the QR code and accept the one-time local certificate prompt.
+
+In **Remote Server (Internet)** mode:
+
+1. Host `server.js` (or the included `Dockerfile`) behind HTTPS — see [DEPLOYMENT.md](DEPLOYMENT.md).
+2. Open **Settings** in the desktop app, switch to **Remote Server (Internet)**, and enter your relay URL (for example, `https://transfer.example.com`).
+3. Configure STUN or TURN servers in Settings if peers sit behind symmetric NATs or strict firewalls.
+
+## Security Model
+
+```text
+Device A                                           Device B
+  | 1. Generate ephemeral ECDH P-256 keypair         | 1. Generate ephemeral ECDH P-256 keypair
+  | 2. Exchange public keys via signaling relay      |
+  |-------------------> (WSS) ---------------------->|
+  |<------------------- (WSS) -----------------------|
+  | 3. Derive AES-256-GCM key (HKDF-SHA-256)         | 3. Derive AES-256-GCM key (HKDF-SHA-256)
+  |    Compute 4-group SAS over shared secret + keys |    Compute 4-group SAS over shared secret + keys
+  | 4. Establish WebRTC DataChannels (SCTP / DTLS)   |
+  |==================================================|
+  | 5. Send file-offer -> wait for file-accept       |
+  | 6. Stream 64 KB chunks encrypted with            | 6. Decrypt with AES-256-GCM + verify AAD
+  |    AES-256-GCM (random IV + header AAD)          |    Write sequentially to .part file
+  | 7. Send file-complete with streaming SHA-256     | 7. Verify SHA-256, rename .part to target
+```
+
+The signaling server only relays room membership, public keys, SDP offers/answers, and ICE candidates. Comparing the 4-group verification code out of band confirms that the relay did not substitute either peer's ECDH public key.
+
+## Desktop Installers & Signing
+
+Pre-built standalone desktop installers are produced by [release.yml](.github/workflows/release.yml) for tagged releases (`v*`), along with `SHA256SUMS.txt`, detached GPG signatures (`*.asc`), and the public signing key (`KEYS.asc`):
+
+- macOS Universal (`arm64` + `x64`, Developer ID signed with Hardened Runtime): `SimpleTransfer-<version>-mac-universal.dmg`
+- Windows (`x64` NSIS installer): `SimpleTransfer-<version>-win-x64.exe`
+- Linux (`x64`, GPG-signed packages and detached `.asc` signatures): `SimpleTransfer-<version>-linux-x64.AppImage`, `.deb`, `.rpm`, and `core24` `.snap`
+
+Build and sign installers locally on the target OS:
+
 ```bash
-release/simple-transfer_1.0.0_amd64.snap
+npm run dist:mac:universal   # macOS Universal .dmg (Developer ID codesigned via keychain or CSC_LINK)
+npm run dist:win             # Windows x64 NSIS .exe
+npm run dist:linux           # Linux x64 AppImage, .deb, .rpm
+npm run sign:linux           # GPG-sign Linux installers (rpmsign + detached .asc + KEYS.asc)
+npm run dist:snap            # Linux core24 .snap
 ```
 
-### Install the Snap locally:
+Verify Linux release signatures:
+
+```bash
+gpg --import KEYS.asc
+gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt
+sha256sum -c --ignore-missing SHA256SUMS.txt
+```
+
+CI signing secrets used by [release.yml](.github/workflows/release.yml):
+
+- macOS codesigning: `CSC_LINK` (base64 Developer ID Application `.p12`), `CSC_KEY_PASSWORD`, and optional notarization secrets `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
+- Linux GPG signing: `GPG_PRIVATE_KEY` (or `LAUNCHPAD_GPG_KEY`) and optional `GPG_PASSPHRASE` (or `LAUNCHPAD_GPG_PASSPHRASE`).
+
+Alternatively, pack the unpacked directory on Linux with `npm run pack` and build the `core24` Snap directly with `snapcraft` using `snap/snapcraft.yaml`.
+
+To install a locally built Snap and grant optional removable-media access:
+
 ```bash
 sudo snap install --dangerous release/simple-transfer_1.0.0_amd64.snap
-```
-
-To connect optional plugs (e.g., removable USB storage access):
-```bash
 sudo snap connect simple-transfer:removable-media
 ```
 
----
+## License
 
-## 🔒 Security Architecture
-
-```
-[ Device A (Browser) ]                                  [ Device B (Browser) ]
-       │                                                         │
-       │ 1. Generate Ephemeral ECDH Keypair                      │ 1. Generate Ephemeral ECDH Keypair
-       │                                                         │
-       │ 2. Exchange Public Keys via Signaling                   │
-       ├─────────────────▶ (WebSocket Relay) ───────────────────▶│
-       │◀───────────────── (WebSocket Relay) ────────────────────┤
-       │                                                         │
-       │ 3. Derive Shared AES-256-GCM Key (HKDF + Salt)          │ 3. Derive Shared AES-256-GCM Key (HKDF + Salt)
-       │                                                         │
-       │ 4. Direct WebRTC P2P DataChannel (DTLS 1.3)             │
-       │=========================================================│
-       │                                                         │
-       │ 5. Slice file into 64KB chunks                          │
-       │    Encrypt chunk with AES-256-GCM (Unique IV)           │
-       ├───────────────── P2P Binary Stream ────────────────────▶│
-       │                                                         │ 6. Decrypt chunk with AES-256-GCM
-       │                                                         │    Reassemble Blob
-       │                                                         │    Verify SHA-256 Checksum
-       │                                                         │    Trigger Download
-```
-
----
-
-## 🛠️ Tech Stack
-
-- **Frontend**: Native HTML5, Modern CSS (Glassmorphism, CSS Custom Properties, Theme detection), Vanilla ES Modules.
-- **Cryptography**: Web Crypto API (`crypto.subtle`) — zero external cryptographic dependencies.
-- **Networking**: WebRTC DataChannels (`RTCDataChannel`), WebSockets (`ws`).
-- **Backend**: Node.js & Express (minimal ephemeral signaling and static hosting).
+BSD-3-Clause. See [LICENSE](LICENSE).

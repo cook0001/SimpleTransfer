@@ -1,8 +1,3 @@
-/**
- * Synthesizes soft, elegant UI sound effects via Web Audio API.
- * No external audio files or network requests needed.
- */
-
 class SoundEffects {
   constructor() {
     this.ctx = null;
@@ -17,7 +12,7 @@ class SoundEffects {
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
@@ -28,7 +23,7 @@ class SoundEffects {
     return this.isMuted;
   }
 
-  playSuccess() {
+  playTone(type, freqs, duration, peakGain) {
     if (this.isMuted) return;
     try {
       const ctx = this.getContext();
@@ -38,75 +33,36 @@ class SoundEffects {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
 
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(523.25, now); // C5
-      osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.1); // E5
-      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.2); // G5
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqs[0], now);
+      const step = duration / freqs.length;
+      for (let i = 1; i < freqs.length; i++) {
+        osc.frequency.exponentialRampToValueAtTime(freqs[i], now + step * i);
+      }
 
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.15, now + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
-
       osc.start(now);
-      osc.stop(now + 0.4);
-    } catch (e) {
-      // Audio might be blocked by autoplay policies
+      osc.stop(now + duration);
+    } catch {
+      // Ignore autoplay blocks
     }
   }
 
+  playSuccess() {
+    this.playTone('sine', [523.25, 659.25, 783.99], 0.32, 0.12);
+  }
+
   playJoin() {
-    if (this.isMuted) return;
-    try {
-      const ctx = this.getContext();
-      if (!ctx) return;
-
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(440, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.12, now + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.25);
-    } catch (e) {}
+    this.playTone('triangle', [440, 660], 0.2, 0.1);
   }
 
   playSend() {
-    if (this.isMuted) return;
-    try {
-      const ctx = this.getContext();
-      if (!ctx) return;
-
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(600, now);
-      osc.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.15);
-    } catch (e) {}
+    this.playTone('sine', [540, 880], 0.14, 0.07);
   }
 }
 

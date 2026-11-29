@@ -6,46 +6,86 @@
   },
   "files": [
     "package.json",
+    "LICENSE",
     "server.js",
+    "lib/**/*",
     "electron/**/*",
     "public/**/*",
     "resources/**/*"
   ],
+  "mac": {
+    "category": "public.app-category.utilities",
+    "icon": "resources/icon.png",
+    "hardenedRuntime": true,
+    "gatekeeperAssess": false,
+    "entitlements": "build/entitlements.mac.plist",
+    "entitlementsInherit": "build/entitlements.mac.inherit.plist",
+    "artifactName": "SimpleTransfer-${version}-mac-${arch}.${ext}",
+    "target": [
+      {
+        "target": "dmg",
+        "arch": [
+          "universal"
+        ]
+      }
+    ]
+  },
+  "win": {
+    "icon": "resources/icon.png",
+    "artifactName": "SimpleTransfer-${version}-win-${arch}.${ext}",
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      }
+    ]
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "SimpleTransfer"
+  },
   "linux": {
     "syncDesktopName": true,
+    "artifactName": "SimpleTransfer-${version}-linux-${arch}.${ext}",
     "target": [
-      "snap",
-      "AppImage"
+      "AppImage",
+      "deb",
+      "rpm",
+      "snap"
     ],
     "category": "Network;FileTransfer;",
     "icon": "resources/icon.png",
     "desktop": {
       "entry": {
         "StartupWMClass": "simple-transfer",
-        "Keywords": "file;transfer;p2p;drop;airdrop;share;encrypt;secure;",
-        "Comment": "Secure, bi-directional peer-to-peer file transfer app",
+        "Keywords": "file;transfer;p2p;share;encrypt;",
+        "Comment": "End-to-end encrypted peer-to-peer file transfer",
         "Categories": "Network;FileTransfer;"
       }
     }
   },
   "snapcraft": {
-    "base": "core22",
-    "core22": {
+    "base": "core24",
+    "core24": {
       "artifactName": "simple-transfer_${version}_${arch}.${ext}",
       "grade": "stable",
       "confinement": "strict",
-      "summary": "Secure Bi-Directional P2P File Transfer",
+      "summary": "Encrypted bi-directional peer-to-peer file transfer",
+      "extensions": [
+        "gnome"
+      ],
       "plugs": [
-        "desktop",
-        "desktop-legacy",
         "home",
-        "x11",
-        "wayland",
-        "unity7",
         "browser-support",
         "network",
         "network-bind",
         "audio-playback",
+        "opengl",
         "removable-media"
       ]
     }

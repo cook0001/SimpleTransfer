@@ -4,419 +4,328 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="SimpleTransfer - Secure, End-to-End Encrypted Bi-Directional Peer-to-Peer Drag & Drop File Transfer">
-  <title>SimpleTransfer • Encrypted P2P File Drop</title>
-  
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  
+  <meta name="description" content="SimpleTransfer - End-to-end encrypted peer-to-peer file transfer">
+  <title>SimpleTransfer</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  
-  <!-- Prevent Theme FOUC -->
-  <script>
-    (function() {
-      const saved = localStorage.getItem('theme-preference');
-      if (saved) {
-        document.documentElement.setAttribute('data-theme', saved);
-      } else {
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
-      }
-    })();
-  </script>
+  <script src="js/theme-init.js"></script>
 </head>
 <body>
-
-  <!-- Fullscreen Drop Overlay -->
-  <div id="fullscreenDropOverlay" class="fullscreen-drop-overlay" aria-hidden="true">
-    <div class="overlay-card">
-      <div class="overlay-icon-pulse">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="17 8 12 3 7 8"></polyline>
-          <line x1="12" y1="3" x2="12" y2="15"></line>
-        </svg>
-      </div>
-      <h2>Release to Send File</h2>
-      <p>Direct peer-to-peer encrypted stream</p>
+  <div id="fullscreenDropOverlay" class="drop-overlay" aria-hidden="true">
+    <div class="drop-overlay-card">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <h2>Release to send files</h2>
+      <p>Files are offered to your peer before transfer begins.</p>
     </div>
   </div>
 
-  <!-- Main Container -->
-  <div class="app-layout">
-    
-    <!-- Top Header -->
+  <div class="app-shell">
     <header class="app-header">
       <div class="brand">
-        <div class="brand-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-        </div>
-        <div class="brand-info">
-          <span class="brand-title">SimpleTransfer</span>
-          <span class="brand-pill">AES-256 P2P</span>
-        </div>
+        <img src="favicon.svg" width="28" height="28" alt="" class="brand-mark">
+        <span class="brand-title">SimpleTransfer</span>
       </div>
 
       <div class="header-actions">
-        <!-- Dynamic Device LAN IP Badge -->
-        <button id="deviceIpBtn" class="header-pill-btn ip-badge" title="Dynamic IP of this device. Click to copy LAN link." aria-label="Device Network IP">
-          <span class="ip-dot"></span>
-          <span id="deviceIpText">Detecting IP...</span>
+        <button id="modeBtn" class="btn btn-sm btn-secondary" type="button" title="Connection and transfer settings">
+          <span id="modeBtnText">Local LAN</span>
         </button>
 
-        <!-- Security Badge -->
-        <button id="securityBadgeBtn" class="header-pill-btn" title="View Security Specifications" aria-label="Security Status">
-          <span class="security-dot"></span>
-          <span class="security-text" id="securityCodeText">Dual-Layer E2EE</span>
-        </button>
-
-        <!-- Downloads Folder (Electron only) -->
-        <button id="openFolderBtn" class="btn-icon" title="Open Downloads Folder" aria-label="Open Downloads Folder" style="display: none;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        <button id="settingsBtn" class="btn-icon" type="button" title="Settings" aria-label="Settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
         </button>
 
-        <!-- Sound Toggle -->
-        <button id="soundToggleBtn" class="btn-icon" title="Toggle Sound Effects" aria-label="Toggle Sound">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-          </svg>
-        </button>
+        <button id="soundToggleBtn" class="btn-icon" type="button" title="Toggle sound effects" aria-label="Toggle sound effects"></button>
 
-        <!-- Theme Toggle -->
-        <button id="themeToggleBtn" class="btn-icon" title="Toggle Dark/Light Mode" aria-label="Toggle Theme">
-          <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="5"></circle>
-            <line x1="12" y1="1" x2="12" y2="3"></line>
-            <line x1="12" y1="21" x2="12" y2="23"></line>
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-            <line x1="1" y1="12" x2="3" y2="12"></line>
-            <line x1="21" y1="12" x2="23" y2="12"></line>
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-          </svg>
-        </button>
+        <button id="themeToggleBtn" class="btn-icon" type="button" title="Switch light or dark theme" aria-label="Switch theme"></button>
       </div>
     </header>
 
-    <!-- Main Content Area -->
+    <div id="insecureContextBanner" class="notice-banner notice-error" hidden>
+      End-to-end encryption requires HTTPS or localhost. Reload this page over <code>https://</code> to pair and transfer files.
+    </div>
+
     <main class="main-content">
-      
-      <!-- Welcome / Join View -->
       <section id="welcomeSection" class="welcome-section">
-        <div class="hero-card">
-          <div class="hero-badge">
-            <span class="badge-dot"></span> Zero-Knowledge Bi-Directional Transfer
-          </div>
-          <h1 class="hero-title">Direct P2P Encrypted File Sharing</h1>
-          <p class="hero-subtitle">
-            Transfer files of any size directly between browsers with zero server storage. Protected by authenticated AES-256-GCM and ephemeral ECDH key agreement.
-          </p>
+        <div class="welcome-header">
+          <h1>Direct peer-to-peer file transfer</h1>
+          <p>End-to-end encrypted with ECDH P-256 and AES-256-GCM. Files stream directly between devices without server storage.</p>
+        </div>
 
-          <div class="actions-grid">
-            <!-- Create Room Option -->
-            <div class="action-card">
-              <div class="action-card-header">
-                <div class="icon-circle icon-circle-primary">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <line x1="12" y1="8" x2="12" y2="16"></line>
-                    <line x1="8" y1="12" x2="16" y2="12"></line>
-                  </svg>
-                </div>
-                <h3>Start a New Session</h3>
-                <p>Generate a secure room code and share link</p>
-              </div>
-              <button id="createRoomBtn" class="btn btn-primary btn-block">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-                Create Transfer Room
-              </button>
+        <div class="actions-grid">
+          <div class="panel action-panel">
+            <div class="panel-body">
+              <h2>Start a session</h2>
+              <p id="activeServerHint" class="muted">Create a 6-digit room PIN and share link on your local network.</p>
             </div>
-
-            <!-- Join Room Option -->
-            <div class="action-card">
-              <div class="action-card-header">
-                <div class="icon-circle icon-circle-accent">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
-                    <polyline points="10 17 15 12 10 7"></polyline>
-                    <line x1="15" y1="12" x2="3" y2="12"></line>
-                  </svg>
-                </div>
-                <h3>Join Existing Session</h3>
-                <p>Enter the 6-digit room PIN from another device</p>
-              </div>
-              <form id="joinForm" class="join-form">
-                <div class="input-group">
-                  <input
-                    type="text"
-                    id="roomInput"
-                    placeholder="6-digit PIN"
-                    maxlength="6"
-                    pattern="\d{6}"
-                    inputmode="numeric"
-                    required
-                    autocomplete="off"
-                  >
-                  <button type="submit" class="btn btn-secondary">Join</button>
-                </div>
-              </form>
-            </div>
+            <button id="createRoomBtn" class="btn btn-primary btn-block" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              <span id="createRoomLabel">Create Room</span>
+            </button>
           </div>
 
-          <!-- Feature Highlights -->
-          <div class="security-highlights">
-            <div class="highlight-item">
-              <div class="highlight-icon">🔒</div>
-              <div>
-                <strong>End-to-End Encrypted</strong>
-                <p>AES-256-GCM + ECDH P-256</p>
+          <div class="panel action-panel">
+            <div class="panel-body">
+              <h2>Join a session</h2>
+              <p class="muted">Enter a 6-digit PIN or paste a room link from another device.</p>
+              <div id="selectedTargetBanner" class="target-banner" hidden>
+                <span id="selectedTargetText"></span>
+                <button id="clearTargetBtn" class="btn-link" type="button">Clear</button>
               </div>
             </div>
-            <div class="highlight-item">
-              <div class="highlight-icon">⚡</div>
-              <div>
-                <strong>Direct WebRTC</strong>
-                <p>Zero cloud storage, ultra-fast LAN/WAN</p>
-              </div>
-            </div>
-            <div class="highlight-item">
-              <div class="highlight-icon">⇄</div>
-              <div>
-                <strong>Bi-Directional</strong>
-                <p>Send and receive simultaneously</p>
-              </div>
-            </div>
+            <form id="joinForm" class="join-form">
+              <input
+                type="text"
+                id="roomInput"
+                class="input"
+                placeholder="6-digit PIN or share link"
+                required
+                autocomplete="off"
+                spellcheck="false"
+              >
+              <button type="submit" class="btn btn-secondary">Join</button>
+            </form>
           </div>
         </div>
+
+        <section id="nearbySection" class="panel nearby-panel" hidden>
+          <div class="panel-header-row">
+            <div>
+              <h2>Nearby devices</h2>
+              <p class="muted">Desktop instances detected on your local network.</p>
+            </div>
+          </div>
+          <div id="nearbyList" class="nearby-list"></div>
+        </section>
       </section>
 
-      <!-- Active Room / Transfer View -->
       <section id="roomSection" class="room-section" hidden>
-        
-        <!-- Room Control Deck -->
-        <div class="room-control-deck">
-          <div class="deck-top-row">
-            <div class="room-code-badge">
-              <span class="room-label">Room PIN</span>
-              <span id="roomCodeDisplay" class="room-code">000 000</span>
-              <button id="copyPinBtn" class="btn-copy-pin" title="Copy 6-digit PIN" aria-label="Copy PIN">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        <div class="panel room-deck">
+          <div class="deck-top">
+            <div class="room-pin-group">
+              <span class="field-label">Room PIN</span>
+              <span id="roomCodeDisplay" class="room-pin">000 000</span>
+              <button id="copyPinBtn" class="btn-icon btn-icon-sm" type="button" title="Copy PIN" aria-label="Copy PIN">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
                 </svg>
               </button>
+              <span id="roomOriginDisplay" class="origin-tag"></span>
             </div>
 
             <div class="deck-actions">
-              <button id="copyLinkBtn" class="btn btn-sm btn-outline">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              <button id="verifyKeyBtn" class="btn btn-sm btn-secondary" type="button" hidden>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                 </svg>
-                Copy Link
+                <span id="securityCodeText">Verify Key</span>
               </button>
-              <button id="showQrBtn" class="btn btn-sm btn-outline" title="Show QR Code">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="3" width="7" height="7"></rect>
-                  <rect x="14" y="3" width="7" height="7"></rect>
-                  <rect x="14" y="14" width="7" height="7"></rect>
-                  <rect x="3" y="14" width="7" height="7"></rect>
-                </svg>
-                QR Code
-              </button>
-              <button id="leaveRoomBtn" class="btn btn-sm btn-ghost text-danger">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                  <polyline points="16 17 21 12 16 7"></polyline>
-                  <line x1="21" y1="12" x2="9" y2="12"></line>
-                </svg>
-                Leave
-              </button>
+              <button id="copyLinkBtn" class="btn btn-sm btn-secondary" type="button">Copy Link</button>
+              <button id="showQrBtn" class="btn btn-sm btn-secondary" type="button">QR Code</button>
+              <button id="leaveRoomBtn" class="btn btn-sm btn-ghost-danger" type="button">Leave</button>
             </div>
           </div>
 
-          <!-- Peer Status Sub-Bar -->
-          <div id="peerStatusCard" class="deck-status-row">
-            <div class="peer-status-left">
-              <div id="peerStatusDot" class="status-dot"></div>
-              <div class="peer-status-info">
-                <span id="peerStatusText" class="peer-status-title">Waiting for peer to join...</span>
-                <span id="peerDeviceText" class="peer-status-sub">Share the 6-digit PIN or link with the other device</span>
+          <div class="deck-status">
+            <div class="peer-status">
+              <span id="peerStatusDot" class="status-dot"></span>
+              <div class="peer-status-copy">
+                <span id="peerStatusText" class="peer-status-title">Waiting for peer</span>
+                <span id="peerDeviceText" class="peer-status-sub">Share the PIN or link with the other device</span>
               </div>
             </div>
-            <div class="transfer-options">
-              <label class="checkbox-label" title="Automatically download files once received and decrypted">
-                <input type="checkbox" id="autoDownloadCheckbox" checked>
-                <span>Auto-download received files</span>
+
+            <div class="deck-options">
+              <label class="checkbox-label">
+                <input type="checkbox" id="autoAcceptCheckbox">
+                <span>Auto-accept incoming files</span>
               </label>
+
+              <div id="downloadDirBar" class="download-dir-bar" hidden>
+                <span class="muted">Save to:</span>
+                <code id="downloadDirText" class="path-chip"></code>
+                <button id="changeFolderBtn" class="btn-link" type="button">Change</button>
+                <button id="openFolderBtn" class="btn-link" type="button">Open</button>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Interactive Drag & Drop Zone -->
-        <div id="dropZone" class="drop-zone disabled">
+        <div id="dropZone" class="drop-zone disabled" tabindex="0" role="button" aria-label="Choose or drop files to send">
           <input type="file" id="fileInput" multiple hidden>
-          <div class="drop-zone-content">
-            <div class="drop-zone-icon-ring">
-              <div class="drop-zone-icon">
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                  <polyline points="17 8 12 3 7 8"></polyline>
-                  <line x1="12" y1="3" x2="12" y2="15"></line>
-                </svg>
-              </div>
+          <div class="drop-zone-inner">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <div class="drop-zone-copy">
+              <strong>Drop files here to send</strong>
+              <span>or select files from this device once a peer connects</span>
             </div>
-            <h3 class="drop-zone-title">Drag & drop files here to send</h3>
-            <p class="drop-zone-subtitle">or click anywhere to browse from this device</p>
-            <div class="drop-zone-action-wrapper">
-              <button id="selectFilesBtn" class="btn btn-primary select-btn" type="button">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
-                </svg>
-                Choose Files
-              </button>
-            </div>
-            <div class="drop-zone-shield-badge">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-              </svg>
-              <span>AES-256-GCM Zero-Knowledge Stream</span>
-            </div>
+            <button id="selectFilesBtn" class="btn btn-primary btn-sm" type="button">Choose Files</button>
           </div>
         </div>
 
-        <!-- Bi-Directional Transfers Columns -->
         <div class="transfers-grid">
-          
-          <!-- Outgoing Queue (Sent by You) -->
-          <div class="transfer-column">
+          <div class="panel transfer-column">
             <div class="column-header">
-              <div class="column-title">
-                <div class="column-icon-dot outgoing">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <line x1="12" y1="19" x2="12" y2="5"></line>
-                    <polyline points="5 12 12 5 19 12"></polyline>
-                  </svg>
-                </div>
-                <h3>Outgoing Files</h3>
-              </div>
-              <span class="column-pill">Sent by You</span>
+              <h3>Outgoing</h3>
+              <span id="outgoingCount" class="count-label">0</span>
             </div>
-            
             <div id="outgoingList" class="transfer-list"></div>
-            <div id="emptyOutgoingMsg" class="empty-state">
-              <div class="empty-state-icon outgoing">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <line x1="22" y1="2" x2="11" y2="13"></line>
-                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                </svg>
-              </div>
-              <h4>Ready to Send</h4>
-              <p>Drop files above or click to select files to stream directly to your peer.</p>
-            </div>
+            <div id="emptyOutgoingMsg" class="empty-state">No outgoing transfers yet.</div>
           </div>
 
-          <!-- Incoming Queue (Received from Peer) -->
-          <div class="transfer-column">
+          <div class="panel transfer-column">
             <div class="column-header">
-              <div class="column-title">
-                <div class="column-icon-dot incoming">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <line x1="12" y1="5" x2="12" y2="19"></line>
-                    <polyline points="19 12 12 19 5 12"></polyline>
-                  </svg>
-                </div>
-                <h3>Incoming Files</h3>
-              </div>
-              <span class="column-pill">Received from Peer</span>
+              <h3>Incoming</h3>
+              <span id="incomingCount" class="count-label">0</span>
             </div>
-
             <div id="incomingList" class="transfer-list"></div>
-            <div id="emptyIncomingMsg" class="empty-state">
-              <div class="empty-state-icon incoming">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <polyline points="21 8 21 21 3 21 3 8"></polyline>
-                  <rect x="1" y="3" width="22" height="5"></rect>
-                  <line x1="10" y1="12" x2="14" y2="12"></line>
-                </svg>
-              </div>
-              <h4>Awaiting Files</h4>
-              <p>Files sent by your peer will stream directly here in real time.</p>
-            </div>
+            <div id="emptyIncomingMsg" class="empty-state">No incoming transfers yet.</div>
           </div>
-
         </div>
-
       </section>
-
     </main>
   </div>
 
   <!-- QR Code Modal -->
   <div id="qrModal" class="modal-backdrop" hidden>
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
       <div class="modal-header">
-        <h3>Connect Mobile Device</h3>
-        <button id="closeQrBtn" class="btn-close" aria-label="Close modal">✕</button>
+        <h3 id="qrModalTitle">Pair another device</h3>
+        <button id="closeQrBtn" class="btn-icon btn-icon-sm" type="button" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
       </div>
-      <div class="modal-body text-center">
-        <p class="modal-desc">Scan with your phone's camera to join this room directly:</p>
-        <div id="qrContainer" class="qr-code-box"></div>
-        <div class="input-group mt-3">
-          <input type="text" id="qrLinkInput" readonly>
+      <div class="modal-body">
+        <p class="modal-desc">Scan this code with a phone camera or open the link below on another device.</p>
+        <div id="qrContainer" class="qr-box"></div>
+        <div class="input-row">
+          <input type="text" id="qrLinkInput" class="input input-mono" readonly>
+          <button id="qrCopyBtn" class="btn btn-secondary btn-sm" type="button">Copy</button>
         </div>
+        <p id="qrTlsNote" class="modal-note" hidden>
+          When opening a local HTTPS link from a phone or browser for the first time, accept the local device certificate prompt.
+        </p>
       </div>
     </div>
   </div>
 
   <!-- Security Verification Modal -->
   <div id="securityModal" class="modal-backdrop" hidden>
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="securityModalTitle">
       <div class="modal-header">
-        <div class="modal-header-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        <h3 id="securityModalTitle">Key verification</h3>
+        <button id="closeSecurityBtn" class="btn-icon btn-icon-sm" type="button" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
           </svg>
-        </div>
-        <h3>End-to-End Encryption Verification</h3>
-        <button id="closeSecurityBtn" class="btn-close" aria-label="Close modal">✕</button>
+        </button>
       </div>
       <div class="modal-body">
         <p class="modal-desc">
-          Compare this security number with the other device. If they match, your connection is guaranteed zero-knowledge and immune to MITM eavesdropping:
+          Compare this security number with the other device. It binds both ephemeral ECDH public keys and the room PIN; matching codes confirm no active interception on the signaling relay.
         </p>
-        <div id="securityNumberModal" class="security-fingerprint-box">
-          Awaiting Peer Key Exchange...
-        </div>
-        
-        <div class="crypto-specs">
-          <h4>Cryptographic Specifications:</h4>
-          <ul>
-            <li><strong>Key Exchange:</strong> Elliptic Curve Diffie-Hellman (ECDH P-256)</li>
-            <li><strong>Key Derivation:</strong> HKDF with SHA-256 + Zero-Knowledge Salt</li>
-            <li><strong>Payload Cipher:</strong> AES-256-GCM Authenticated Encryption</li>
-            <li><strong>Chunk IV:</strong> 96-bit CSPRNG unique per 64KB block</li>
-            <li><strong>Integrity:</strong> File-level SHA-256 Cryptographic Hash Verification</li>
-            <li><strong>Transport:</strong> WebRTC DTLS 1.3 / SRTP Direct Peer-to-Peer</li>
-          </ul>
-        </div>
+        <div id="securityNumberModal" class="sas-box">Waiting for peer key exchange</div>
+        <dl class="spec-list">
+          <div><dt>Key exchange</dt><dd>ECDH P-256 (ephemeral per peer)</dd></div>
+          <div><dt>Key derivation</dt><dd>HKDF-SHA-256 over canonical key transcript</dd></div>
+          <div><dt>Chunk cipher</dt><dd>AES-256-GCM (96-bit CSPRNG IV + file/chunk AAD)</dd></div>
+          <div><dt>File integrity</dt><dd>Streaming SHA-256 verified before saving</dd></div>
+          <div><dt>Transport</dt><dd>WebRTC DataChannel (SCTP over DTLS)</dd></div>
+        </dl>
       </div>
     </div>
   </div>
 
-  <!-- Toast Notification Container -->
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">Settings</h3>
+        <button id="closeSettingsBtn" class="btn-icon btn-icon-sm" type="button" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <form id="settingsForm" class="modal-body settings-form">
+        <div id="modeFieldGroup" class="form-group">
+          <label class="form-label">Connection mode</label>
+          <div class="segmented-control">
+            <label class="segment-option">
+              <input type="radio" name="connectionMode" value="local" id="modeLocalRadio" checked>
+              <span>Local LAN</span>
+            </label>
+            <label class="segment-option">
+              <input type="radio" name="connectionMode" value="remote" id="modeRemoteRadio">
+              <span>Remote Server (Internet)</span>
+            </label>
+          </div>
+          <p class="form-help">Local LAN runs offline with zero external requests. Remote Server uses an HTTPS signaling relay and STUN/TURN for internet transfers.</p>
+        </div>
+
+        <div id="remoteSettingsGroup" class="form-group">
+          <label class="form-label" for="remoteUrlInput">Remote signaling server URL</label>
+          <input
+            type="url"
+            id="remoteUrlInput"
+            class="input input-mono"
+            placeholder="https://transfer.example.com"
+            spellcheck="false"
+          >
+          <p class="form-help">Must use <code>https://</code> (or <code>http://localhost</code> for local testing).</p>
+        </div>
+
+        <div id="iceSettingsGroup" class="form-group">
+          <label class="form-label" for="iceServersInput">STUN / TURN servers (internet mode)</label>
+          <textarea
+            id="iceServersInput"
+            class="input input-mono textarea"
+            rows="3"
+            placeholder="stun:stun.l.google.com:19302"
+            spellcheck="false"
+          ></textarea>
+          <p class="form-help">One STUN URL per line, or a JSON array of RTCIceServer objects for authenticated TURN relays.</p>
+        </div>
+
+        <div id="electronFolderGroup" class="form-group" hidden>
+          <label class="form-label">Download folder</label>
+          <div class="input-row">
+            <input type="text" id="settingsFolderPath" class="input input-mono" readonly>
+            <button id="settingsChangeFolderBtn" class="btn btn-secondary btn-sm" type="button">Choose</button>
+            <button id="settingsOpenFolderBtn" class="btn btn-secondary btn-sm" type="button">Open</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="resetSettingsBtn" class="btn btn-sm btn-secondary" type="button">Reset Defaults</button>
+          <button type="submit" class="btn btn-sm btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <!-- App Script -->
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
