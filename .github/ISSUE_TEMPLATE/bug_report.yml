@@ -1,0 +1,47 @@
+name: Bug report
+description: Report a transfer, pairing, encryption, or signaling issue in SimpleTransfer
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Transfer mode
+      options:
+        - Local LAN (embedded HTTPS signaling / Nearby Devices)
+        - Self-hosted signaling server (Internet / Docker)
+        - Desktop app <-> Browser client
+        - Desktop app <-> Desktop app
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Operating systems, package format / browser, and SimpleTransfer version
+      placeholder: "e.g. macOS arm64 (.dmg) -> Linux (.AppImage), v1.0.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the failure, disconnect, or checksum/UI error and what you expected.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Include approximate file size/count and network setup (LAN, VPN, NAT/relay) if relevant.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console or signaling server logs
+      description: Paste relevant console or server output. Redact any private room PINs or hostnames.
+      render: text
