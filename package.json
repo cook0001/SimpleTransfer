@@ -1,6 +1,6 @@
 {
   "name": "simple-transfer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Bi-directional peer-to-peer file transfer app with end-to-end AES-256-GCM encryption and direct disk streaming.",
   "main": "electron/main.cjs",
   "desktopName": "simple-transfer.desktop",
