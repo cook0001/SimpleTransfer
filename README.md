@@ -74,23 +74,9 @@ Device A                                           Device B
 
 The signaling server only relays room membership, public keys, SDP offers/answers, and ICE candidates. Comparing the 4-group verification code out of band confirms that the relay did not substitute either peer's ECDH public key.
 
-## Desktop Installers & Signing
+## Desktop Installers & Verification
 
-Pre-built standalone desktop installers are produced by [release.yml](.github/workflows/release.yml) for tagged releases (`v*`), along with `SHA256SUMS.txt`, detached GPG signatures (`*.asc`), and the public signing key (`KEYS.asc`):
-
-- macOS Universal (`arm64` + `x64`, Developer ID signed, Hardened Runtime, Apple notarized and stapled): `SimpleTransfer-<version>-mac-universal.dmg`
-- Windows (`x64` NSIS installer): `SimpleTransfer-<version>-win-x64.exe`
-- Linux (`x64`, GPG-signed packages and detached `.asc` signatures): `SimpleTransfer-<version>-linux-x86_64.AppImage`, `SimpleTransfer-<version>-linux-amd64.deb`, `SimpleTransfer-<version>-linux-x86_64.rpm`, and `core24` `.snap`
-
-Build and sign installers locally on the target OS:
-
-```bash
-npm run dist:mac:universal   # macOS Universal .dmg (Developer ID codesigned via keychain or CSC_LINK)
-npm run dist:win             # Windows x64 NSIS .exe
-npm run dist:linux           # Linux x64 AppImage, .deb, .rpm
-npm run sign:linux           # GPG-sign Linux installers (rpmsign + detached .asc + KEYS.asc)
-npm run dist:snap            # Linux core24 .snap
-```
+Signed desktop installers for macOS Universal (`.dmg`), Windows (`x64` `.exe`), and Linux (`.AppImage`, `.deb`, `.rpm`, `.snap`) are published on [GitHub Releases](https://github.com/cook0001/SimpleTransfer/releases) with `SHA256SUMS.txt`, detached GPG signatures (`*.asc`), and `KEYS.asc`.
 
 Verify Linux release signatures:
 
@@ -100,23 +86,11 @@ gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt
 sha256sum -c --ignore-missing SHA256SUMS.txt
 ```
 
-CI signing secrets used by [release.yml](.github/workflows/release.yml):
-
-- macOS codesigning: `CSC_LINK` (base64 Developer ID Application `.p12`), `CSC_KEY_PASSWORD`, and optional notarization secrets `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
-- Linux GPG signing: `GPG_PRIVATE_KEY` (or `LAUNCHPAD_GPG_KEY`) and optional `GPG_PASSPHRASE` (or `LAUNCHPAD_GPG_PASSPHRASE`).
-
-Alternatively, pack the unpacked directory on Linux with `npm run pack` and build the `core24` Snap directly with `snapcraft` using `snap/snapcraft.yaml`.
-
-To install a locally built Snap and grant optional removable-media access:
-
-```bash
-sudo snap install --dangerous release/simple-transfer_1.0.0_amd64.snap
-sudo snap connect simple-transfer:removable-media
-```
+To package installers from source on your host OS, run `npm run dist:mac:universal`, `npm run dist:win`, `npm run dist:linux`, or `npm run dist:snap`.
 
 ## Support
 
-Optional support is welcome via [GitHub Sponsors](https://github.com/sponsors/cook0001) or [Ko-fi](https://ko-fi.com/patchcraft).
+If SimpleTransfer is useful to you, you can support the project on [GitHub Sponsors](https://github.com/sponsors/cook0001) or [Ko-fi](https://ko-fi.com/patchcraft).
 
 ## License
 
