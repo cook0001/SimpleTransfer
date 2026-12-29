@@ -37,7 +37,7 @@
   "dependencies": {
     "express": "^5.3.0",
     "qrcode-generator": "^2.0.4",
-    "ws": "^8.23.3"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "electron": "^45.8.2",
