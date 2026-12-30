@@ -191,3 +191,16 @@ jobs:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
           generate_release_notes: true
           files: dist-assets/*
+
+  notify-site:
+    name: Notify PatchCraft Site
+    needs: [publish]
+    if: github.repository_owner == 'cook0001'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/notify-patchcraft-site.yml
+    with:
+      tag: ${{ inputs.release_tag || github.ref_name }}
+    secrets:
+      PATCHCRAFT_SYNC_APP_ID: ${{ secrets.PATCHCRAFT_SYNC_APP_ID }}
+      PATCHCRAFT_SYNC_APP_PRIVATE_KEY: ${{ secrets.PATCHCRAFT_SYNC_APP_PRIVATE_KEY }}
