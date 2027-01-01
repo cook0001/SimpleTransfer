@@ -1,6 +1,6 @@
 name: simple-transfer
 base: core24
-version: '1.0.0'
+version: '1.0.5'
 summary: Encrypted bi-directional peer-to-peer file transfer
 description: |
   Bi-directional peer-to-peer file transfer desktop app with ECDH P-256 key
