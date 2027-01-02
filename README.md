@@ -2,6 +2,8 @@
 
 Peer-to-peer file transfer desktop app with end-to-end encryption over WebRTC DataChannels.
 
+Downloads and setup notes: [simpletransfer.patchcraft.dev](https://simpletransfer.patchcraft.dev/)
+
 Files stream directly between devices without server storage. In Local LAN mode, the desktop app runs an embedded self-signed HTTPS signaling server and discovers other SimpleTransfer desktop instances on the local network. For internet transfers, both peers can point the app (or a browser) at a self-hosted HTTPS signaling relay.
 
 ## Capabilities
